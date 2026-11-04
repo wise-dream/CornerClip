@@ -1,0 +1,34 @@
+[package]
+name = "cornerclip"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Win+V style clipboard manager for Wayland: a fixed corner panel with history and pinned items"
+
+[dependencies]
+anyhow = "1"
+dirs = "7"
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "wayland", "crisp", "image", "svg", "smol"] }
+iced_layershell = { version = "0.19", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
+rustix = { version = "1", features = ["event", "pipe", "fs"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.11"
+signal-hook = "0.3"
+toml = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+panic = "abort"
+strip = true
