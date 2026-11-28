@@ -1,0 +1,12 @@
+[Unit]
+Description=cornerclip clipboard manager
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/cornerclip daemon
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,44 @@
+# cornerclip configuration: ~/.config/cornerclip/config.toml
+# Every key is optional; the values below are the defaults.
+# Changes apply the next time the panel opens (no restart needed),
+# except max_item_bytes, which needs `systemctl --user restart cornerclip`.
+
+# --- Placement and size --------------------------------------------------
+# anchor = "bottom-right"       # top-left | top-right | bottom-left | bottom-right
+# width = 380
+# height = 520
+# margin = 0                    # extra background between content and the screen edges
+# corner_radius = 0.0           # 0 = sharp corners
+
+# --- Spacing -------------------------------------------------------------
+# padding = 8.0                 # inner padding of the panel
+# spacing = 8.0                 # gap between the search bar and the list
+# row_padding_x = 10.0
+# row_padding_y = 8.0
+
+# --- Elements ------------------------------------------------------------
+# font_size = 13.0
+# icon_size = 14.0
+# thumbnail_size = 96           # longest side of new thumbnails, px
+# scrollbar_width = 6.0
+# dividers = true               # lines between entries
+
+# --- History -------------------------------------------------------------
+# history_limit = 100           # unpinned entries kept
+# max_item_bytes = 20971520     # larger items are not stored (20 MiB)
+
+# --- Auto-paste ----------------------------------------------------------
+# paste_keys = "ctrl+v"         # pressed after picking; "ctrl+shift+v" for terminals, "off" to disable
+                                # keys: ctrl shift alt super insert enter tab space a-z 0-9
+# paste_delay_ms = 120          # wait for focus to return to the previous window
+
+# --- Colors --------------------------------------------------------------
+# "#RRGGBB" or "#RRGGBBAA". Unset colors use the built-in dark palette below.
+[colors]
+# background = "#1B1B1B"
+# surface = "#2E2E2E"           # search field, button hover
+# hover = "#434343"             # selected row
+# text = "#E7E7E7"
+# dim_text = "#A0A0A0"          # placeholder, icons
+# accent = "#63D0DF"            # pins, search outline, cursor
+# divider = "#444444"
