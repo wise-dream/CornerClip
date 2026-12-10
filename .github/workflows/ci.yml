@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      measure:
+        description: "Also build the release binary and report its size (fat LTO, ~10 min)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev
+      - name: Rust toolchain
+        run: rustup update stable && rustup default stable && rustup component add clippy && rustc --version
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: debug-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --locked
+
+  release-size:
+    # On demand only: the release profile uses fat LTO and takes several minutes.
+    if: github.event_name == 'workflow_dispatch' && inputs.measure
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev
+      - run: rustup update stable && rustup default stable
+      - name: Build
+        run: cargo build --release --locked
+      - name: Report
+        run: |
+          {
+            echo "### Release binary"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+            echo "| rustc | \`$(rustc --version)\` |"
+            echo "| Runner | \`$(uname -m)\`, $(nproc) CPUs |"
+            echo "| Size (stripped) | $(stat -c %s target/release/cornerclip) bytes |"
+            echo "| Dynamic libraries | $(ldd target/release/cornerclip | awk '{print $1}' | tr '\n' ' ') |"
+          } >> "$GITHUB_STEP_SUMMARY"
