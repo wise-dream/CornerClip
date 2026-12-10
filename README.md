@@ -1,4 +1,4 @@
-# cornerclip
+# CornerClip
 
 A Win+V style clipboard manager for Wayland. A background daemon remembers
 everything you copy (text, images, files); a hotkey opens a small panel that is
@@ -6,13 +6,18 @@ always in the same corner of the screen, on top of everything, with sharp
 corners and no clutter. Pick an entry and it is pasted into the window you were
 working in, like Win+V on Windows.
 
+**Status:** version 0.1.0, built from source. I use it daily on COSMIC. Other
+compositors that implement the same protocols should work but have not been
+tested yet (see [Requirements](#requirements)).
+
 - Text, images (screenshots) and files
 - Auto-paste into the previous window (Ctrl+V by default, configurable, can be
   turned off)
 - Pinned entries stay on top and never expire
 - History survives reboots (last 100 entries by default)
 - Vim-style keys or arrows + Enter to pick, `/` or Ctrl+F to search
-- Passwords from password managers (KeePassXC, Bitwarden, …) are never stored
+- Entries that a password manager marks as secret (`x-kde-passwordManagerHint`,
+  set by KeePassXC, for example) are not stored
 - Clipboard keeps working after the app you copied from is closed
 - Colors come from the config file, with a built-in dark palette as the default
 - Interface language follows the system locale (English and Russian)
@@ -20,8 +25,9 @@ working in, like Win+V on Windows.
 ## Requirements
 
 A Wayland compositor with **layer-shell** and **data-control**
-(`ext-data-control-v1` or `zwlr-data-control-v1`): COSMIC, KDE Plasma,
-Hyprland, Sway, niri and other wlroots-based compositors.
+(`ext-data-control-v1` or `zwlr-data-control-v1`). Tested on COSMIC. KDE
+Plasma, Hyprland, Sway and niri implement both protocols and are expected to
+work, but they have not been tested yet; reports are welcome.
 
 Not supported: GNOME (no layer-shell/data-control), X11.
 
@@ -87,8 +93,10 @@ From a terminal: `cornerclip clear`.
 ## Auto-paste
 
 After you pick an entry the panel closes, focus returns to the previous window
-and cornerclip presses Ctrl+V there through a virtual keyboard
-(`/dev/uinput`). This works the same on every compositor.
+and cornerclip presses Ctrl+V there through a kernel virtual keyboard
+(`/dev/uinput`). This does not depend on any compositor-specific protocol, but it
+does rely on the compositor giving focus back to the previous window. Keys are
+sent as physical key codes (US layout positions).
 
 It needs write access to `/dev/uinput`. Check with:
 
@@ -141,6 +149,74 @@ If the file has an error the previous settings stay and the error is logged
 
 History lives in `~/.local/share/cornerclip/` (SQLite + image files). Delete
 that directory to wipe everything, pins included.
+
+## How it works
+
+One binary, three commands: `cornerclip daemon` runs in the background,
+`cornerclip toggle` and `cornerclip clear` talk to it over a Unix socket.
+
+```mermaid
+flowchart LR
+    apps["Apps that copy"] --> comp["Compositor"]
+    comp -- "data-control<br/>(own Wayland connection)" --> clip["Clipboard thread<br/>read offers, serve own source"]
+    clip --> store[("SQLite + image files")]
+    toggle["cornerclip toggle"] -- "Unix socket" --> ipc["IPC thread"]
+    ipc --> ui["Panel (iced + layer-shell)<br/>created on open, destroyed on close"]
+    store --> ui
+    ui -- "picked entry" --> clip
+    ui -- "Ctrl+V via /dev/uinput" --> comp
+```
+
+Decisions worth knowing about:
+
+- **The clipboard survives the app that copied.** When the source app exits, the
+  daemon takes ownership of the newest stored entry and serves it. Its own offers
+  carry a private MIME marker, so it recognises them without reading them back.
+  Reading its own offer from the thread that must serve it would deadlock. It
+  re-offers at most once per foreign copy, and only if that copy was actually
+  stored, so a skipped password is never replaced by an older entry
+  ([`policy.rs`](src/clipboard/policy.rs)). This is written up as an
+  [engineering note](https://github.com/wise-dream/wise-dream/blob/main/notes/cornerclip-clipboard-ownership.md).
+- **One protocol implementation, two protocols.** `ext-data-control-v1` is
+  preferred and `zwlr-data-control-v1` is the fallback; one macro generates the
+  Wayland glue for both ([`protocol.rs`](src/clipboard/protocol.rs)).
+- **Bounded reads.** Every clipboard read has a size cap (enforced while
+  reading) and a 2 s timeout, so a misbehaving app cannot stall or bloat the
+  daemon. Paste requests are written on short-lived threads, so a slow reader
+  never blocks the event loop.
+- **Nothing runs while idle.** The clipboard thread sleeps in `poll()` on the
+  Wayland socket and a wake pipe. The panel surface exists only while it is
+  open.
+- **Testable core.** Everything that does not touch Wayland (selection policy,
+  MIME choice, storage, key handling, panel state) is plain Rust with unit tests.
+  The Wayland and UI glue is kept thin.
+
+## Development
+
+```sh
+cargo test --locked                      # 103 tests, 1 ignored (needs /dev/uinput)
+cargo clippy --all-targets --locked
+```
+
+CI runs both on every push ([workflow](.github/workflows/ci.yml)). A
+manually triggered job builds the release binary and reports its size. The
+release profile uses fat LTO and is stripped; the binary measured 14.7 MiB
+(15,413,632 bytes) on 2026-12-10 at commit `9644a4a` with rustc 1.100.1.
+
+## Limitations
+
+- Only COSMIC has been tested on real hardware. There are no automated tests
+  that drive a compositor.
+- Auto-paste is timing-based. It waits `paste_delay_ms` for focus to return and
+  cannot check which window received the keys.
+- If the copying app exits in the middle of a read, a truncated entry can be
+  stored.
+- Only the first seat is used, and the primary selection (middle-click paste) is
+  ignored.
+- The panel's list query loads full text rows. With many multi-megabyte text
+  entries, opening the panel slows down (about 0.3 s for 100 × 1 MiB in a
+  micro-benchmark; about 0.1 ms for 100 typical entries).
+- History files use the default umask; the history is not encrypted.
 
 ## License
 
