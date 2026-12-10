@@ -6,9 +6,9 @@ always in the same corner of the screen, on top of everything, with sharp
 corners and no clutter. Pick an entry and it is pasted into the window you were
 working in, like Win+V on Windows.
 
-**Status:** version 0.1.0, built from source. I use it daily on COSMIC. Other
-compositors that implement the same protocols should work but have not been
-tested yet (see [Requirements](#requirements)).
+**Status:** version 0.1.0, built from source. Developed and tested on COSMIC.
+Other compositors that implement the same protocols should work but have not
+been tested yet (see [Requirements](#requirements)).
 
 - Text, images (screenshots) and files
 - Auto-paste into the previous window (Ctrl+V by default, configurable, can be
