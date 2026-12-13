@@ -6,7 +6,9 @@ always in the same corner of the screen, on top of everything, with sharp
 corners and no clutter. Pick an entry and it is pasted into the window you were
 working in, like Win+V on Windows.
 
-**Status:** version 0.1.0, built from source. Developed and tested on COSMIC.
+**Status:** version 0.1.0: a prebuilt x86_64 Linux binary on the
+[releases page](https://github.com/wise-dream/CornerClip/releases), or build
+from source. Developed and tested on COSMIC.
 Other compositors that implement the same protocols should work but have not
 been tested yet (see [Requirements](#requirements)).
 
@@ -50,12 +52,25 @@ toolkit currently builds against.
 
 ## Install (no root needed)
 
+From a release: download `cornerclip-<version>-x86_64-linux.tar.gz` and its
+`.sha256` file from the [releases page](https://github.com/wise-dream/CornerClip/releases).
+The binary is built on Ubuntu 24.04 and needs glibc 2.39 or newer (Ubuntu
+24.04, Pop!_OS 24.04, Fedora 40 or newer, Arch); on older systems, build from
+source.
+
 ```sh
-install -Dm755 target/release/cornerclip ~/.local/bin/cornerclip
+sha256sum -c cornerclip-<version>-x86_64-linux.tar.gz.sha256
+tar -xzf cornerclip-<version>-x86_64-linux.tar.gz
+cd cornerclip-<version>-x86_64-linux
+install -Dm755 cornerclip ~/.local/bin/cornerclip
 install -Dm644 dist/cornerclip.service ~/.config/systemd/user/cornerclip.service
 systemctl --user daemon-reload
 systemctl --user enable --now cornerclip
 ```
+
+From source, after [building](#build), run the same `install` and `systemctl`
+lines from the repository with `target/release/cornerclip` in place of
+`cornerclip`.
 
 Then bind a hotkey to the command `cornerclip toggle`:
 
@@ -199,7 +214,14 @@ cargo clippy --all-targets --locked
 ```
 
 CI runs both on every push ([workflow](.github/workflows/ci.yml)). A
-manually triggered job builds the release binary and reports its size. The
+manually triggered job builds the release binary and reports its size.
+
+Releases: bump the version in `Cargo.toml`, add its section to
+[CHANGELOG.md](CHANGELOG.md), merge to `main`, then run the
+[Release workflow](.github/workflows/release.yml). It tests, builds and
+smoke-tests the binary, packs it with the README, licence, changelog, systemd
+unit and example config, and attaches the archive and its SHA-256 to a draft
+release. Publishing the draft creates the `v<version>` tag. The
 release profile uses fat LTO and is stripped; the binary measured 14.7 MiB
 (15,413,632 bytes) on 2026-12-10 at commit `9644a4a` with rustc 1.100.1.
 
