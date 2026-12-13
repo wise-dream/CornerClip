@@ -6,7 +6,7 @@ always in the same corner of the screen, on top of everything, with sharp
 corners and no clutter. Pick an entry and it is pasted into the window you were
 working in, like Win+V on Windows.
 
-**Status:** version 0.1.0: a prebuilt x86_64 Linux binary on the
+**Status:** version 0.1.1: a prebuilt x86_64 Linux binary on the
 [releases page](https://github.com/wise-dream/CornerClip/releases), or build
 from source. Developed and tested on COSMIC.
 Other compositors that implement the same protocols should work but have not
@@ -55,7 +55,7 @@ toolkit currently builds against.
 From a release: download `cornerclip-<version>-x86_64-linux.tar.gz` and its
 `.sha256` file from the [releases page](https://github.com/wise-dream/CornerClip/releases).
 The binary is for x86_64. It links only glibc (the release notes give the
-minimum version; 0.1.0 needs 2.35: Ubuntu and Pop!_OS 22.04, Debian 12, Fedora
+minimum version; 0.1.1 needs 2.35: Ubuntu and Pop!_OS 22.04, Debian 12, Fedora
 36 or newer) and loads `libwayland-client` and `libxkbcommon` at run time.
 Check yours with `ldd --version`; on older systems, build from source.
 

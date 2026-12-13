@@ -1,6 +1,6 @@
 [package]
 name = "cornerclip"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "Win+V style clipboard manager for Wayland: a fixed corner panel with history and pinned items"

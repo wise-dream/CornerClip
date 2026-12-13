@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 (2026-12-13)
+
+- The licence names the copyright holder (Kamil Vinokurov); 0.1.0 shipped with
+  a placeholder in its place. No code changes.
+
 ## 0.1.0 (2026-12-13)
 
 First release.
