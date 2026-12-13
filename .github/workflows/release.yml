@@ -1,0 +1,102 @@
+name: Release
+
+# Builds the release archive for the version in Cargo.toml and attaches it to a
+# draft GitHub release. Nothing is public until the draft is published by hand,
+# which also creates the tag. Run from main: Actions → Release → Run workflow.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev
+
+      - name: Rust toolchain
+        run: rustup update stable && rustup default stable && rustc --version
+
+      - name: Version and changelog
+        id: v
+        run: |
+          v=$(cargo metadata --no-deps --format-version 1 --locked | jq -r '.packages[] | select(.name == "cornerclip") | .version')
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          grep -q "^## $v " CHANGELOG.md || { echo "::error::CHANGELOG.md has no entry for $v"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -qx "v$v"; then
+            echo "::error::A release (or draft) for v$v already exists. Delete the draft to rebuild it, or bump the version."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Tests
+        run: cargo test --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Smoke test
+        # Without arguments the binary prints its usage and exits with 2; this
+        # proves it starts and resolves its libraries without a compositor.
+        run: |
+          set +e
+          ./target/release/cornerclip 2> usage.txt
+          code=$?
+          set -e
+          cat usage.txt
+          test "$code" -eq 2
+          grep -q '^usage: cornerclip' usage.txt
+          ldd target/release/cornerclip
+
+      - name: Package
+        run: |
+          name="cornerclip-${{ steps.v.outputs.version }}-x86_64-linux"
+          mkdir -p "$name/dist"
+          cp target/release/cornerclip README.md LICENSE CHANGELOG.md "$name/"
+          cp dist/cornerclip.service dist/config.example.toml "$name/dist/"
+          tar -czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+          cat "$name.tar.gz.sha256"
+          echo "ARCHIVE=$name" >> "$GITHUB_ENV"
+
+      - name: Release notes
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          awk -v head="## $v " 'index($0, head) == 1 { on = 1; next } /^## / && on { exit } on' CHANGELOG.md > notes.md
+          cat >> notes.md <<NOTES
+
+          ## Install
+
+          \`\`\`sh
+          sha256sum -c $ARCHIVE.tar.gz.sha256
+          tar -xzf $ARCHIVE.tar.gz && cd $ARCHIVE
+          install -Dm755 cornerclip ~/.local/bin/cornerclip
+          install -Dm644 dist/cornerclip.service ~/.config/systemd/user/cornerclip.service
+          systemctl --user daemon-reload && systemctl --user enable --now cornerclip
+          \`\`\`
+
+          Then bind \`cornerclip toggle\` to a hotkey (see the README).
+          NOTES
+          cat notes.md
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          gh release create "v$v" --draft --title "CornerClip $v" --notes-file notes.md --target "$GITHUB_SHA" \
+            "$ARCHIVE.tar.gz" "$ARCHIVE.tar.gz.sha256"
