@@ -24,6 +24,4 @@ First release.
 Developed and tested on COSMIC. See the README for requirements and
 limitations.
 
-The prebuilt binary is built for x86_64 on Ubuntu 24.04. It needs glibc 2.39 or
-newer: Ubuntu 24.04, Pop!_OS 24.04, Fedora 40 or newer, Arch. On older systems,
-build from source.
+The release has a prebuilt x86_64 Linux binary; the README lists what it needs.

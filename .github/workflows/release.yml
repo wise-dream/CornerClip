@@ -61,6 +61,11 @@ jobs:
           test "$code" -eq 2
           grep -q '^usage: cornerclip' usage.txt
           ldd target/release/cornerclip
+          # The newest versioned glibc symbol is the minimum glibc the binary runs on.
+          glibc=$(objdump -T target/release/cornerclip | grep -o 'GLIBC_[0-9.]*' | sed 's/^GLIBC_//' | sort -V | tail -1)
+          test -n "$glibc"
+          echo "Minimum glibc: $glibc"
+          echo "GLIBC_MIN=$glibc" >> "$GITHUB_ENV"
 
       - name: Package
         run: |
@@ -80,6 +85,8 @@ jobs:
           cat >> notes.md <<NOTES
 
           ## Install
+
+          x86_64 Linux, glibc $GLIBC_MIN or newer (\`ldd --version\` shows yours).
 
           \`\`\`sh
           sha256sum -c $ARCHIVE.tar.gz.sha256
