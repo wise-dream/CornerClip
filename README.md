@@ -54,9 +54,10 @@ toolkit currently builds against.
 
 From a release: download `cornerclip-<version>-x86_64-linux.tar.gz` and its
 `.sha256` file from the [releases page](https://github.com/wise-dream/CornerClip/releases).
-The binary is built on Ubuntu 24.04 and needs glibc 2.39 or newer (Ubuntu
-24.04, Pop!_OS 24.04, Fedora 40 or newer, Arch); on older systems, build from
-source.
+The binary is for x86_64. It links only glibc (the release notes give the
+minimum version; 0.1.0 needs 2.35: Ubuntu and Pop!_OS 22.04, Debian 12, Fedora
+36 or newer) and loads `libwayland-client` and `libxkbcommon` at run time.
+Check yours with `ldd --version`; on older systems, build from source.
 
 ```sh
 sha256sum -c cornerclip-<version>-x86_64-linux.tar.gz.sha256
